@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101010">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="YouTube Launcher">
+  <title>YouTube Launcher</title>
+  <style>
+    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100svh;
+      display: grid; place-items: center; padding: 24px;
+      background: radial-gradient(circle at top, #292929 0, #101010 55%);
+      color: #fff;
+    }
+    main { width: min(100%, 430px); text-align: center; }
+    .logo {
+      width: 76px; height: 54px; margin: 0 auto 25px; border-radius: 16px;
+      background: #ff0033; display: grid; place-items: center;
+      box-shadow: 0 12px 35px #ff003344;
+    }
+    .play { width: 0; height: 0; border-top: 11px solid transparent;
+      border-bottom: 11px solid transparent; border-left: 17px solid white; margin-left: 4px; }
+    h1 { font-size: 30px; margin: 0 0 10px; letter-spacing: -.7px; }
+    p { color: #b8b8b8; line-height: 1.5; margin: 0 0 25px; }
+    .panel { background: #1c1c1e; border: 1px solid #333; padding: 20px;
+      border-radius: 22px; text-align: left; }
+    label { display: block; font-size: 13px; color: #c9c9c9; margin: 0 0 9px; }
+    input {
+      width: 100%; padding: 16px 14px; border-radius: 12px;
+      border: 1px solid #484848; background: #101010; color: white;
+      font-size: 16px; outline: none;
+    }
+    input:focus { border-color: #ff334f; }
+    button {
+      width: 100%; border: 0; border-radius: 12px; padding: 16px;
+      margin-top: 13px; background: #ff0033; color: white;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    button.secondary { background: #333; margin-top: 10px; }
+    #status { min-height: 22px; font-size: 13px; color: #ffb4c0; margin: 12px 2px 0; }
+    .help { margin-top: 22px; text-align: left; background: #191919;
+      border-radius: 16px; padding: 16px; color: #bdbdbd; font-size: 13px; }
+    .help strong { color: white; }
+    .help ol { padding-left: 20px; margin: 9px 0 0; line-height: 1.7; }
+    footer { margin-top: 20px; font-size: 11px; color: #777; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo" aria-hidden="true"><div class="play"></div></div>
+    <h1>YouTube Launcher</h1>
+    <p>Paste a YouTube link to open it on your iPhone.</p>
+
+    <section class="panel">
+      <label for="youtubeUrl">YouTube video or Shorts link</label>
+      <input id="youtubeUrl" type="url" inputmode="url"
+             placeholder="https://www.youtube.com/watch?v=..." autocomplete="url">
+      <button id="openButton">Open in YouTube</button>
+      <button class="secondary" id="browserButton">Open in browser instead</button>
+      <div id="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="help">
+      <strong>Add this page to your iPhone Home Screen</strong>
+      <ol>
+        <li>Open this page in Safari.</li>
+        <li>Tap the Share button.</li>
+        <li>Choose <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong>.</li>
+      </ol>
+    </section>
+    <footer>Works with standard YouTube video, Shorts and youtu.be links.</footer>
+  </main>
+
+  <script>
+    const field = document.getElementById('youtubeUrl');
+    const status = document.getElementById('status');
+
+    function getValidYouTubeUrl() {
+      const raw = field.value.trim();
+      if (!raw) { status.textContent = 'Paste a YouTube link first.'; return null; }
+      let url;
+      try { url = new URL(raw); } catch {
+        status.textContent = 'That link does not look valid. Paste the full YouTube URL.';
+        return null;
+      }
+      const host = url.hostname.toLowerCase().replace(/^www\./, '');
+      const validHost = ['youtube.com', 'm.youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host);
+      if (!validHost || !['http:', 'https:'].includes(url.protocol)) {
+        status.textContent = 'Please enter a link from youtube.com or youtu.be.';
+        return null;
+      }
+      if (host === 'youtu.be' && !url.pathname.slice(1)) {
+        status.textContent = 'This YouTube link is missing its video ID.';
+        return null;
+      }
+      if (host.includes('youtube') && host !== 'youtu.be' &&
+          !url.pathname.startsWith('/watch') && !url.pathname.startsWith('/shorts/') &&
+          !url.pathname.startsWith('/live/') && !url.pathname.startsWith('/playlist')) {
+        status.textContent = 'Please enter a video, Shorts, live or playlist link.';
+        return null;
+      }
+      return url.href;
+    }
+
+    document.getElementById('openButton').addEventListener('click', () => {
+      const link = getValidYouTubeUrl();
+      if (!link) return;
+      status.textContent = 'Opening YouTube…';
+      // YouTube universal links generally open the installed app on iOS.
+      window.location.href = link;
+    });
+
+    document.getElementById('browserButton').addEventListener('click', () => {
+      const link = getValidYouTubeUrl();
+      if (!link) return;
+      window.open(link, '_blank', 'noopener,noreferrer');
+      status.textContent = 'Opening the link in your browser.';
+    });
+
+    field.addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('openButton').click();
+    });
+  </script>
+</body>
+</html>
